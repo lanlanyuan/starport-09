@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>云端星港 09 号 · Starport 09</title>
+  <style>
+    :root {
+      --night: #161B2E;
+      --nebula: #2B2A4C;
+      --mint: #64DFDF;
+      --gold: #FFD166;
+      --blue: #72A8D8;
+      --coral: #E5987C;
+      --pink: #F2A6B3;
+      --text: #E8ECF8;
+      --muted: #A6B0D0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 50% 0%, #232946 0%, var(--night) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      line-height: 1.7;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px 80px; }
+    header { text-align: center; padding: 64px 20px 36px; }
+    .badge {
+      display: inline-block; font-size: 13px; color: var(--mint);
+      border: 1px solid rgba(100,223,223,.4); border-radius: 999px;
+      padding: 5px 14px; margin-bottom: 18px; letter-spacing: 1px;
+    }
+    h1 { font-size: clamp(32px, 6vw, 56px); margin: 0 0 8px; letter-spacing: 2px; }
+    h1 .en { display: block; font-size: .42em; color: var(--muted); font-weight: 400; letter-spacing: 6px; margin-top: 8px; }
+    .lead { color: var(--muted); max-width: 640px; margin: 18px auto 0; font-size: 16px; }
+    .cta {
+      display: inline-flex; align-items: center; gap: 10px; margin-top: 30px;
+      background: var(--mint); color: #111627; font-weight: 700; text-decoration: none;
+      padding: 14px 28px; border-radius: 14px; font-size: 15px;
+      box-shadow: 0 8px 30px rgba(100,223,223,.25); transition: transform .2s ease;
+    }
+    .cta:hover { transform: translateY(-3px); }
+    section { margin-top: 64px; }
+    h2 { font-size: 24px; color: var(--mint); border-left: 3px solid var(--mint); padding-left: 14px; margin-bottom: 8px; }
+    .sub { color: var(--muted); font-size: 14px; margin-top: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-top: 24px; }
+    .card {
+      background: rgba(43,42,76,.5); border: 1px solid rgba(100,223,223,.18);
+      border-radius: 18px; padding: 20px; backdrop-filter: blur(10px);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 16px; color: var(--gold); }
+    .card p { margin: 0; font-size: 14px; color: var(--muted); }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 24px; }
+    .shot {
+      background: rgba(43,42,76,.5); border: 1px solid rgba(100,223,223,.18);
+      border-radius: 18px; overflow: hidden;
+    }
+    .shot .frame {
+      aspect-ratio: 16/10; display: grid; place-items: center;
+      background: linear-gradient(135deg, #1d2340, #232946);
+      color: var(--muted); font-size: 13px; text-align: center; padding: 16px;
+    }
+    .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .shot .cap { padding: 12px 16px; font-size: 14px; }
+    .shot .cap small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .chips-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .chipdiv {
+      aspect-ratio: 1; border-radius: 16px; display: grid; place-items: center;
+      background: rgba(22,27,46,.6); border: 1.5px solid var(--c); color: var(--c);
+      font-size: 13px; text-align: center; overflow: hidden;
+    }
+    .chipdiv img { width: 100%; height: 100%; object-fit: cover; }
+    code { background: rgba(100,223,223,.1); color: var(--mint); padding: 2px 6px; border-radius: 6px; font-size: 13px; }
+    pre { background: #10142a; border: 1px solid rgba(100,223,223,.2); border-radius: 12px; padding: 16px; overflow: auto; font-size: 13px; color: var(--text); }
+    footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 72px; padding-top: 28px; border-top: 1px solid rgba(100,223,223,.15); }
+    .pill { display:inline-block; background: rgba(255,209,102,.12); color: var(--gold); border-radius:999px; padding:3px 12px; font-size:12px; margin:0 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="badge">SENSORY-FRIENDLY · AI COMPANION</span>
+      <h1>云端星港 09 号<span class="en">STARPORT 09</span></h1>
+      <p class="lead">和圆润的猫头鹰伙伴「诺瓦」一起，在柔和的光雨里认识情绪、表达需求。为零惩罚、低刺激、非语言表达而设计。</p>
+      <a class="cta" href="01_code_and_demo/starport09-mvp.html">进入互动原型 →</a>
+    </header>
+
+    <section>
+      <h2>主角设定 · 诺瓦 Nova-01</h2>
+      <p class="sub">圆润造型、薄荷青防雨斗篷、简单的发光电子眼。</p>
+      <div class="gallery">
+        <div class="shot">
+          <div class="frame" data-img="03_generated_images/nova-01-character-sheet.png">角色设定图<br />待生成</div>
+          <div class="cap">诺瓦三视图 / 角色设定<small>nova-01-character-sheet.png</small></div>
+        </div>
+        <div class="shot">
+          <div class="frame" data-img="03_generated_images/starport-09-greenhouse.png">温室大厅概念图<br />待生成</div>
+          <div class="cap">温室基地大厅<small>starport-09-greenhouse.png</small></div>
+        </div>
+        <div class="shot">
+          <div class="frame" data-img="03_generated_images/sensory-pod.png">感官减压舱概念图<br />待生成</div>
+          <div class="cap">感官减压舱 · 光雨调音台<small>sensory-pod.png</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>全息情绪芯片</h2>
+      <p class="sub">开心 · 难过 · 生气 · 平静 —— 点击或拖拽给诺瓦。</p>
+      <div class="chips-grid">
+        <div class="chipdiv" style="--c:#FFD166" data-img="03_generated_images/emotion-happy.png">开心</div>
+        <div class="chipdiv" style="--c:#72A8D8" data-img="03_generated_images/emotion-sad.png">难过</div>
+        <div class="chipdiv" style="--c:#E5987C" data-img="03_generated_images/emotion-angry.png">生气</div>
+        <div class="chipdiv" style="--c:#64DFDF" data-img="03_generated_images/emotion-calm.png">平静</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>PECS 需求沟通芯片</h2>
+      <p class="sub">需要安静 · 暂停一下 · 帮帮我 · 再玩一次。</p>
+      <div class="chips-grid">
+        <div class="chipdiv" style="--c:#A89CE0" data-img="03_generated_images/pecs-quiet.png">需要安静</div>
+        <div class="chipdiv" style="--c:#64DFDF" data-img="03_generated_images/pecs-pause.png">暂停一下</div>
+        <div class="chipdiv" style="--c:#FFD166" data-img="03_generated_images/pecs-help.png">帮帮我</div>
+        <div class="chipdiv" style="--c:#72A8D8" data-img="03_generated_images/pecs-reset.png">再玩一次</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>原型功能</h2>
+      <div class="grid">
+        <div class="card"><h3>光雨调音台</h3><p>调节光雨密度与呼吸节奏，中央光球引导慢慢吸气与呼气。</p></div>
+        <div class="card"><h3>诺瓦情绪交互</h3><p>点击或拖拽情绪芯片给诺瓦；选错柔和回弹，零惩罚。</p></div>
+        <div class="card"><h3>PECS 快捷栏</h3><p>用图标表达需求：需要安静 / 暂停 / 帮帮我 / 再玩一次。</p></div>
+        <div class="card"><h3>家长隐藏面板</h3><p>长按右上角 ✦ 3 秒，调节亮度音量、导出或清空本地日志。</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>日志分析</h2>
+      <p class="sub">导出的脱敏 JSON 日志可用零依赖脚本一键生成观察复盘报告。</p>
+      <pre>python 01_code_and_demo/summarize_starport_log.py starport09-log-2026-12-22.json</pre>
+    </section>
+
+    <section>
+      <h2>设计原则</h2>
+      <p>
+        <span class="pill">零惩罚</span>
+        <span class="pill">低对比度</span>
+        <span class="pill">无闪烁</span>
+        <span class="pill">非语言表达</span>
+        <span class="pill">隐私优先</span>
+      </p>
+      <p class="sub">全部交互日志仅存于浏览器本地，不含音视频与个人身份信息，导出完全由家长手动触发。</p>
+    </section>
+
+    <footer>
+      云端星港 09 号 · Starport 09 &nbsp;|&nbsp; 感官友好 AI 伙伴交互原型 &nbsp;|&nbsp; 供演示与教育用途
+    </footer>
+  </div>
+
+  <script>
+    // 图片存在则替换占位；未生成时保留占位文字
+    document.querySelectorAll('[data-img]').forEach(function (el) {
+      var img = new Image();
+      img.onload = function () {
+        el.textContent = '';
+        el.appendChild(img);
+      };
+      img.src = el.dataset.img;
+    });
+  </script>
+</body>
+</html>
