@@ -1,0 +1,157 @@
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+
+def summarize_log(json_path: str) -> dict:
+    data = json.loads(Path(json_path).read_text(encoding="utf-8"))
+    events = data.get("events", [])
+
+    elapsed_list = [e.get("elapsedSec", 0) for e in events if isinstance(e.get("elapsedSec"), (int, float))]
+    duration_sec = max(elapsed_list) if elapsed_list else 0
+
+    chip_events = [e for e in events if e.get("category") == "emotion_chip"]
+    chip_by_mood = Counter(e.get("selectedMood", "unknown") for e in chip_events)
+    chip_by_input = Counter(e.get("inputMethod", "unknown") for e in chip_events)
+    matched_count = sum(1 for e in chip_events if e.get("matched") is True)
+    bounce_count = len(chip_events) - matched_count
+
+    pecs_events = [e for e in events if e.get("category") == "pecs_trigger"]
+    pecs_by_type = Counter(e.get("type", "unknown") for e in pecs_events)
+
+    slider_events = [e for e in events if e.get("category") == "sensory_slider"]
+    slider_changes = [
+        {
+            "elapsedSec": e.get("elapsedSec", 0),
+            "control": e.get("control", "unknown"),
+            "value": e.get("value"),
+        }
+        for e in slider_events
+    ]
+    settings_opens = sum(1 for e in events if e.get("category") == "settings_panel_opened")
+
+    rapid_bursts = 0
+    for i in range(1, len(chip_events)):
+        dt = chip_events[i].get("elapsedSec", 0) - chip_events[i - 1].get("elapsedSec", 0)
+        if dt <= 2:
+            rapid_bursts += 1
+
+    return {
+        "sessionId": data.get("sessionId", "unknown"),
+        "startedAt": data.get("startedAt", "-"),
+        "exportedAt": data.get("exportedAt", "-"),
+        "durationSec": duration_sec,
+        "totalEvents": len(events),
+        "emotionChips": {
+            "total": len(chip_events),
+            "matched": matched_count,
+            "matchRate": round(matched_count / len(chip_events), 3) if chip_events else None,
+            "softBounceCount": bounce_count,
+            "byMood": dict(chip_by_mood),
+            "byInputMethod": dict(chip_by_input),
+            "rapidBurstsLe2s": rapid_bursts,
+        },
+        "pecsTriggers": {
+            "total": len(pecs_events),
+            "byType": dict(pecs_by_type),
+        },
+        "sensoryAdjustments": {
+            "sliderChanges": len(slider_events),
+            "sliderTimeline": slider_changes,
+            "settingsPanelOpens": settings_opens,
+        },
+    }
+
+
+def build_markdown_report(summary: dict) -> str:
+    duration_sec = summary["durationSec"]
+    mins, secs = divmod(duration_sec, 60)
+    ec = summary["emotionChips"]
+    match_rate_str = f"{ec['matchRate'] * 100:.1f}%" if ec["matchRate"] is not None else "无记录"
+
+    pecs_labels = {
+        "quiet": "需要安静",
+        "pause": "暂停一下",
+        "help": "帮帮我",
+        "reset": "再玩一次",
+    }
+    pecs_rows = [
+        f"| **{pecs_labels.get(k, k)}** (`{k}`) | {v} 次 | 待人工补充（自发 / 提示 / 误触） |"
+        for k, v in summary["pecsTriggers"]["byType"].items()
+    ] or ["| 暂无 PECS 触发记录 | 0 次 | - |"]
+
+    mood_labels = {"calm": "平静", "happy": "开心", "sad": "难过", "angry": "生气"}
+    mood_str = "、".join(f"{mood_labels.get(k, k)} {v} 次" for k, v in ec["byMood"].items()) or "无"
+    input_str = "、".join(f"{k} {v} 次" for k, v in ec["byInputMethod"].items()) or "无"
+
+    slider_labels = {"rainDensity": "光雨密度", "breathScale": "呼吸节奏"}
+    slider_rows = [
+        f"| {c['elapsedSec']}s | {slider_labels.get(c['control'], c['control'])} | `{c['value']}` |"
+        for c in summary["sensoryAdjustments"]["sliderTimeline"]
+    ] or ["| - | 本次未调整调音台滑块 | - |"]
+
+    return f"""# 《云端星港 09 号》MVP 试用观察复盘报告
+
+> **匿名会话 ID：** `{summary['sessionId']}`  
+> **开始时间：** `{summary['startedAt']}` ｜ **导出时间：** `{summary['exportedAt']}`  
+> **会话时长：** **{mins} 分 {secs} 秒**（共 {summary['totalEvents']} 条本地事件）
+
+---
+
+## 一、 情绪芯片交互概览
+
+| 指标 | 统计值 |
+| :--- | :--- |
+| 总交互次数 | {ec['total']} 次 |
+| 匹配成功 / 柔和回弹 | {ec['matched']} 次 / {ec['softBounceCount']} 次（匹配率：**{match_rate_str}**） |
+| 情绪选择分布 | {mood_str} |
+| 交互方式分布 | {input_str} |
+| 2 秒内高频连击次数 | {ec['rapidBurstsLe2s']} 次 |
+
+---
+
+## 二、 PECS 快捷栏触发分布
+
+共触发 **{summary['pecsTriggers']['total']} 次** PECS 功能按钮：
+
+| 需求芯片 | 触发次数 | 触发情境（观察员填写） |
+| :--- | :--- | :--- |
+{chr(10).join(pecs_rows)}
+
+---
+
+## 三、 感官调音台与隐藏设置变化
+
+*   **隐藏设置面板打开次数：** {summary['sensoryAdjustments']['settingsPanelOpens']} 次  
+*   **调音台滑块调整次数：** {summary['sensoryAdjustments']['sliderChanges']} 次
+
+| 触发时刻 | 调节项 | 调节后数值 |
+| :--- | :--- | :--- |
+{chr(10).join(slider_rows)}
+
+---
+
+## 四、 人工观察与感官安全复盘（由家长 / 特教老师填写）
+
+*   **感官耐受度评分（0=无，1=偶发，2=多次，3=触发中止）：**
+    *   视觉耐受：`[ ]` 0 / 1 / 2 / 3 ｜ 听觉耐受：`[ ]` 0 / 1 / 2 / 3 ｜ 动作节奏：`[ ]` 0 / 1 / 2 / 3 ｜ 撤退信号：`[ ]` 0 / 1 / 2 / 3
+*   **最受接纳的瞬间：** `________________________________________`
+*   **下一步参数调整：** `________________________________________`
+"""
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("用法: python summarize_starport_log.py starport09-log-2026-12-21.json")
+        sys.exit(1)
+
+    input_path = Path(sys.argv[1])
+    summary = summarize_log(str(input_path))
+    report_md = build_markdown_report(summary)
+
+    output_md_path = input_path.with_name(f"{input_path.stem}-report.md")
+    output_md_path.write_text(report_md, encoding="utf-8")
+
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    print(f"\n已生成 Markdown 复盘报告：{output_md_path}")
