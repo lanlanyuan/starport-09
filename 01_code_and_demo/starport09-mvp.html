@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>云端星港 09 号 · MVP 交互原型（含本地日志导出）</title>
+  <style>
+    :root {
+      --bg-night: #161B2E;
+      --bg-nebula: #2B2A4C;
+      --accent-mint: #64DFDF;
+      --accent-gold: #FFD166;
+      --accent-blue: #72A8D8;
+      --accent-coral: #E5987C;
+      --accent-pink: #F2A6B3;
+      --text-main: #E8ECF8;
+      --text-muted: #A6B0D0;
+      --brightness: 1;
+      --motion-scale: 1;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-drag: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 15%, #232946 0%, var(--bg-night) 68%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      filter: brightness(var(--brightness));
+      transition: filter 0.35s ease;
+    }
+
+    canvas#rainCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 22px;
+      background: rgba(22, 27, 46, 0.55);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(100, 223, 223, 0.16);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: 0.5px; flex-wrap: wrap; }
+    .status-pill {
+      font-size: 12px;
+      color: var(--accent-mint);
+      background: rgba(100, 223, 223, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .log-pill {
+      font-size: 12px;
+      color: var(--accent-gold);
+      background: rgba(255, 209, 102, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .star-trigger {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      background: rgba(43, 42, 76, 0.7);
+      color: var(--accent-gold);
+      font-size: 18px;
+      cursor: pointer;
+      display: grid; place-items: center;
+      transition: transform 0.2s ease;
+    }
+    .star-trigger.holding { transform: scale(1.15); box-shadow: 0 0 18px rgba(255, 209, 102, 0.45); }
+
+    main {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 260px 1fr 270px;
+      gap: 18px;
+      padding: 18px 22px;
+      align-items: center;
+    }
+
+    .panel {
+      background: rgba(43, 42, 76, 0.48);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(100, 223, 223, 0.18);
+      border-radius: 22px;
+      padding: 18px;
+      height: 100%;
+      max-height: 540px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .panel h3 { margin: 0 0 12px; font-size: 14px; color: var(--accent-mint); font-weight: 600; }
+    .control { margin-bottom: 14px; }
+    .control label { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent-mint); cursor: pointer; }
+
+    .breath-box {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      padding: 14px; border-radius: 16px; background: rgba(22, 27, 46, 0.45);
+    }
+    .breath-orb {
+      width: 78px; height: 78px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffd6de, var(--accent-pink));
+      box-shadow: 0 0 28px rgba(242, 166, 179, 0.45);
+      animation: breathe calc(7s / var(--motion-scale)) ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scale(0.78); opacity: 0.72; }
+      50% { transform: scale(1.14); opacity: 1; }
+    }
+
+    .stage {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; position: relative; height: 100%;
+    }
+
+    .nova-zone {
+      width: 240px; height: 240px;
+      border-radius: 50%;
+      border: 2px dashed rgba(100, 223, 223, 0.35);
+      display: grid; place-items: center;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .nova-zone.snap-ready {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 32px rgba(255, 209, 102, 0.32);
+    }
+
+    .nova {
+      width: 176px; height: 176px;
+      border-radius: 46% 46% 42% 42%;
+      background: linear-gradient(160deg, #3a3f68, #222845);
+      border: 2px solid rgba(100, 223, 223, 0.5);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35), 0 0 24px var(--nova-glow, rgba(100, 223, 223, 0.25));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px;
+      transition: all 0.35s ease;
+    }
+
+    .eyes { display: flex; gap: 26px; align-items: center; height: 28px; }
+    .eye {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--accent-mint);
+      box-shadow: 0 0 12px var(--accent-mint);
+      transition: all 0.3s ease;
+    }
+    .nova.happy .eye { height: 9px; border-radius: 14px 14px 2px 2px; background: var(--accent-gold); box-shadow: 0 0 12px var(--accent-gold); }
+    .nova.sad .eye { height: 7px; transform: translateY(5px); background: var(--accent-blue); box-shadow: 0 0 12px var(--accent-blue); }
+    .nova.angry .eye { height: 6px; width: 20px; border-radius: 4px; background: var(--accent-coral); box-shadow: 0 0 12px var(--accent-coral); }
+    .nova.paused { filter: saturate(0.4); opacity: 0.85; }
+
+    .nova-speech {
+      max-width: 420px;
+      text-align: center;
+      font-size: 15px;
+      line-height: 1.6;
+      padding: 12px 18px;
+      border-radius: 16px;
+      background: rgba(43, 42, 76, 0.65);
+      border: 1px solid rgba(100, 223, 223, 0.2);
+    }
+
+    .chips-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .chip {
+      padding: 14px 10px;
+      border-radius: 18px;
+      background: rgba(22, 27, 46, 0.72);
+      border: 1.5px solid var(--chip-color);
+      color: var(--text-main);
+      text-align: center;
+      cursor: grab;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .chip:hover { transform: translateY(-2px); box-shadow: 0 0 16px rgba(100, 223, 223, 0.18); }
+    .chip .shape { font-size: 22px; color: var(--chip-color); margin-bottom: 4px; }
+    .chip .name { font-size: 13px; font-weight: 600; }
+    .chip .hint { font-size: 11px; color: var(--text-muted); }
+    .chip.guide-pulse { box-shadow: 0 0 22px var(--chip-color); transform: scale(1.04); }
+
+    footer.pecs-bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 12px 22px 18px;
+      background: rgba(22, 27, 46, 0.6);
+      backdrop-filter: blur(12px);
+      flex-wrap: wrap;
+    }
+
+    .pecs-btn {
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(100, 223, 223, 0.32);
+      background: rgba(43, 42, 76, 0.75);
+      color: var(--text-main);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .pecs-btn:hover { border-color: var(--accent-mint); }
+
+    .settings-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 14, 26, 0.72);
+      display: none;
+      place-items: center;
+      z-index: 20;
+    }
+    .settings-modal.open { display: grid; }
+    .settings-card {
+      width: 370px;
+      max-width: 92vw;
+      background: #222742;
+      border: 1px solid rgba(100, 223, 223, 0.35);
+      border-radius: 20px;
+      padding: 20px;
+    }
+    .settings-card h4 { margin: 0 0 14px; color: var(--accent-gold); }
+    .log-preview {
+      background: rgba(16, 20, 36, 0.85);
+      border: 1px solid rgba(100, 223, 223, 0.2);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      max-height: 130px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+      user-select: text;
+    }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .btn-secondary {
+      padding: 9px 10px; border-radius: 12px; border: 1px solid rgba(100, 223, 223, 0.4);
+      background: rgba(43, 42, 76, 0.85); color: var(--text-main); font-size: 12px; cursor: pointer;
+    }
+    .btn-close {
+      width: 100%; padding: 10px; border-radius: 12px; border: none;
+      background: var(--accent-mint); color: #111627; font-weight: 600; cursor: pointer;
+    }
+
+    @media (max-width: 920px) {
+      body { overflow: auto; }
+      main { grid-template-columns: 1fr; }
+      .panel { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="rainCanvas"></canvas>
+
+  <header>
+    <div class="brand">
+      <span>云端星港 09 号 · Starport 09</span>
+      <span class="status-pill" id="targetLabel">当前目标：平静</span>
+      <span class="log-pill" id="logCountPill">本地记录：0 条</span>
+    </div>
+    <button class="star-trigger" id="starBtn" title="长按 3 秒打开隐藏设置与日志导出">✦</button>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div>
+        <h3>感官光雨调音台</h3>
+        <div class="control">
+          <label><span>光雨密度</span><span id="rainVal">45%</span></label>
+          <input type="range" id="rainSlider" min="0" max="100" value="45" />
+        </div>
+        <div class="control">
+          <label><span>呼吸节奏</span><span id="breathVal">慢速</span></label>
+          <input type="range" id="breathSlider" min="0.5" max="1.4" step="0.1" value="0.8" />
+        </div>
+        <div class="breath-box">
+          <div class="breath-orb"></div>
+          <span style="font-size:12px;color:var(--text-muted);">跟着光球慢慢吸气与呼气</span>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);line-height:1.5;">
+        提示：长按右上角 ✦ 3 秒可打开家长隐藏设置与 JSON 导出。
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="nova-zone" id="novaZone">
+        <div class="nova" id="nova">
+          <div class="eyes">
+            <div class="eye"></div>
+            <div class="eye"></div>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);" id="novaMoodText">诺瓦 · 平静</div>
+        </div>
+      </div>
+      <div class="nova-speech" id="speech">
+        不着急，我在这里陪你。你可以点击或拖动情绪芯片给我。
+      </div>
+    </section>
+
+    <section class="panel">
+      <div>
+        <h3>全息情绪芯片（点击或拖拽）</h3>
+        <div class="chips-grid">
+          <div class="chip" draggable="true" data-mood="happy" data-label="开心" style="--chip-color:#FFD166;">
+            <div class="shape">⯃</div>
+            <div class="name">开心</div>
+            <div class="hint">暖金 · 八边形</div>
+          </div>
+          <div class="chip" draggable="true" data-mood="sad" data-label="难过" style="--chip-color:#72A8D8;">
+            <div class="shape">💧</div>
+            <div class="name">难过</div>
+            <div class="hint">冰蓝 · 水滴形</div>
+          </div>
+          <div class="chip" draggable="true" data-mood="angry" data-label="生气" style="--chip-color:#E5987C;">
+            <div class="shape">⬡</div>
+            <div class="name">生气</div>
+            <div class="hint">珊瑚橘 · 六边形</div>
+          </div>
+          <div class="chip" draggable="true" data-mood="calm" data-label="平静" style="--chip-color:#64DFDF;">
+            <div class="shape">●</div>
+            <div class="name">平静</div>
+            <div class="hint">薄荷青 · 圆形</div>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);">
+        零惩罚设计：选错不会报错，芯片会柔和回弹并给出提示。
+      </div>
+    </section>
+  </main>
+
+  <footer class="pecs-bar">
+    <button class="pecs-btn" onclick="triggerPECS('quiet')">🔇 需要安静</button>
+    <button class="pecs-btn" onclick="triggerPECS('pause')">⏸ 暂停一下</button>
+    <button class="pecs-btn" onclick="triggerPECS('help')">🤝 帮帮我</button>
+    <button class="pecs-btn" onclick="triggerPECS('reset')">↻ 再玩一次</button>
+  </footer>
+
+  <div class="settings-modal" id="settingsModal">
+    <div class="settings-card">
+      <h4>家长隐藏设置与本地日志</h4>
+      <div class="control">
+        <label><span>屏幕亮度</span><span id="brightVal">100%</span></label>
+        <input type="range" id="brightSlider" min="40" max="100" value="100" />
+      </div>
+      <div class="control">
+        <label><span>提示音量</span><span id="volVal">40%</span></label>
+        <input type="range" id="volSlider" min="0" max="100" value="40" />
+      </div>
+      <div class="log-preview" id="logPreview">暂无本地记录</div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="exportLogBtn">导出 JSON 日志</button>
+        <button class="btn-secondary" id="clearLogBtn">清空本地记录</button>
+      </div>
+      <button class="btn-close" id="closeSettings">完成并返回</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('rainCanvas');
+    const ctx = canvas.getContext('2d');
+    let drops = [];
+    let rainDensity = 45;
+    let isPaused = false;
+    let volume = 0.4;
+
+    const sessionId = 'session-' + Math.random().toString(36).slice(2, 6);
+    const startedAt = new Date().toISOString();
+    const eventLogs = [];
+
+    function recordEvent(category, payload = {}) {
+      const entry = {
+        timestamp: new Date().toISOString(),
+        elapsedSec: Math.round((Date.now() - Date.parse(startedAt)) / 1000),
+        category,
+        ...payload
+      };
+      eventLogs.push(entry);
+      document.getElementById('logCountPill').textContent = `本地记录：${eventLogs.length} 条`;
+      const preview = document.getElementById('logPreview');
+      preview.textContent = JSON.stringify(eventLogs.slice(-6), null, 2);
+    }
+
+    recordEvent('session_start', { sessionId, rainDensity, volume });
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function initDrops() {
+      const count = Math.floor((rainDensity / 100) * 90);
+      drops = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        len: 10 + Math.random() * 18,
+        speed: 1.2 + Math.random() * 2.2
+      }));
+    }
+    initDrops();
+
+    function drawRain() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = 'rgba(100, 223, 223, 0.25)';
+      ctx.lineWidth = 1.4;
+      for (const d of drops) {
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x - 1.5, d.y + d.len);
+        ctx.stroke();
+        if (!isPaused) {
+          d.y += d.speed;
+          if (d.y > canvas.height) { d.y = -20; d.x = Math.random() * canvas.width; }
+        }
+      }
+      requestAnimationFrame(drawRain);
+    }
+    drawRain();
+
+    function playChime(freq = 523.25) {
+      if (volume <= 0.01) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ac = new AudioCtx();
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.001, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(volume * 0.14, ac.currentTime + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.65);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start();
+      osc.stop(ac.currentTime + 0.7);
+    }
+
+    const moods = ['calm', 'happy', 'sad', 'angry'];
+    const moodNames = { calm: '平静', happy: '开心', sad: '难过', angry: '生气' };
+    const moodColors = {
+      calm: 'rgba(100, 223, 223, 0.35)',
+      happy: 'rgba(255, 209, 102, 0.38)',
+      sad: 'rgba(114, 168, 216, 0.35)',
+      angry: 'rgba(229, 152, 124, 0.35)'
+    };
+    let targetMood = 'calm';
+
+    const nova = document.getElementById('nova');
+    const speech = document.getElementById('speech');
+    const targetLabel = document.getElementById('targetLabel');
+    const novaMoodText = document.getElementById('novaMoodText');
+
+    function setTargetMood(mood) {
+      targetMood = mood;
+      nova.className = 'nova ' + mood + (isPaused ? ' paused' : '');
+      nova.style.setProperty('--nova-glow', moodColors[mood]);
+      novaMoodText.textContent = `诺瓦 · ${moodNames[mood]}`;
+      targetLabel.textContent = `当前目标：${moodNames[mood]}`;
+    }
+
+    function handleChip(mood, inputMethod = 'click') {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('guide-pulse'));
+      const matched = mood === targetMood;
+      recordEvent('emotion_chip', {
+        inputMethod,
+        selectedMood: mood,
+        targetMood,
+        matched
+      });
+
+      if (matched) {
+        playChime(659.25);
+        speech.textContent = `收到啦！${moodNames[mood]}的信号已经亮起，星港很温暖。`;
+        const next = moods[(moods.indexOf(mood) + 1) % moods.length];
+        setTimeout(() => {
+          setTargetMood(next);
+          speech.textContent = `现在诺瓦想感受一下「${moodNames[next]}」，可以试试对应的芯片。`;
+        }, 1600);
+      } else {
+        playChime(392.0);
+        speech.textContent = `没关系，芯片轻轻回弹啦。试试发光提示的「${moodNames[targetMood]}」吧。`;
+        const guide = document.querySelector(`.chip[data-mood="${targetMood}"]`);
+        if (guide) guide.classList.add('guide-pulse');
+      }
+    }
+
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => handleChip(chip.dataset.mood, 'click'));
+      chip.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', chip.dataset.mood));
+    });
+
+    const novaZone = document.getElementById('novaZone');
+    novaZone.addEventListener('dragover', e => { e.preventDefault(); novaZone.classList.add('snap-ready'); });
+    novaZone.addEventListener('dragleave', () => novaZone.classList.remove('snap-ready'));
+    novaZone.addEventListener('drop', e => {
+      e.preventDefault();
+      novaZone.classList.remove('snap-ready');
+      const mood = e.dataTransfer.getData('text/plain');
+      if (mood) handleChip(mood, 'drag_drop');
+    });
+
+    function triggerPECS(type) {
+      playChime(523.25);
+      if (type === 'quiet') {
+        rainDensity = 10;
+        document.getElementById('rainSlider').value = 10;
+        document.getElementById('rainVal').textContent = '10%';
+        initDrops();
+        speech.textContent = '好的，星港已调成低雨安静模式。';
+      } else if (type === 'pause') {
+        isPaused = !isPaused;
+        nova.classList.toggle('paused', isPaused);
+        speech.textContent = isPaused ? '已暂停光雨与动画，我们停下来等一等。' : '继续航行啦，慢慢来。';
+      } else if (type === 'help') {
+        const guide = document.querySelector(`.chip[data-mood="${targetMood}"]`);
+        if (guide) guide.classList.add('guide-pulse');
+        speech.textContent = `我来啦，发光的「${moodNames[targetMood]}」芯片就在这里。`;
+      } else if (type === 'reset') {
+        isPaused = false;
+        rainDensity = 45;
+        document.getElementById('rainSlider').value = 45;
+        document.getElementById('rainVal').textContent = '45%';
+        initDrops();
+        setTargetMood('calm');
+        speech.textContent = '星轨已重置，我们可以重新开始。';
+      }
+      recordEvent('pecs_trigger', { type, isPaused, rainDensity, targetMood });
+    }
+
+    document.getElementById('rainSlider').addEventListener('change', e => {
+      rainDensity = Number(e.target.value);
+      document.getElementById('rainVal').textContent = rainDensity + '%';
+      initDrops();
+      recordEvent('sensory_slider', { control: 'rainDensity', value: rainDensity });
+    });
+    document.getElementById('rainSlider').addEventListener('input', e => {
+      rainDensity = Number(e.target.value);
+      document.getElementById('rainVal').textContent = rainDensity + '%';
+      initDrops();
+    });
+
+    document.getElementById('breathSlider').addEventListener('input', e => {
+      const val = Number(e.target.value);
+      document.documentElement.style.setProperty('--motion-scale', val);
+      document.getElementById('breathVal').textContent = val < 0.9 ? '慢速' : val > 1.1 ? '舒展' : '标准';
+    });
+    document.getElementById('breathSlider').addEventListener('change', e => {
+      recordEvent('sensory_slider', { control: 'breathScale', value: Number(e.target.value) });
+    });
+
+    let holdTimer = null;
+    const starBtn = document.getElementById('starBtn');
+    const modal = document.getElementById('settingsModal');
+
+    function startHold() {
+      starBtn.classList.add('holding');
+      holdTimer = setTimeout(() => {
+        modal.classList.add('open');
+        starBtn.classList.remove('holding');
+        recordEvent('settings_panel_opened');
+      }, 3000);
+    }
+    function cancelHold() {
+      clearTimeout(holdTimer);
+      starBtn.classList.remove('holding');
+    }
+    starBtn.addEventListener('mousedown', startHold);
+    starBtn.addEventListener('touchstart', startHold);
+    ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => starBtn.addEventListener(ev, cancelHold));
+
+    document.getElementById('brightSlider').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      document.documentElement.style.setProperty('--brightness', v / 100);
+      document.getElementById('brightVal').textContent = v + '%';
+    });
+    document.getElementById('volSlider').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      volume = v / 100;
+      document.getElementById('volVal').textContent = v + '%';
+    });
+    document.getElementById('closeSettings').addEventListener('click', () => modal.classList.remove('open'));
+
+    document.getElementById('exportLogBtn').addEventListener('click', () => {
+      const report = {
+        project: 'Starport 09 · 云端星港 09 号 MVP',
+        sessionId,
+        startedAt,
+        exportedAt: new Date().toISOString(),
+        privacyNote: '本地会话脱敏日志，不含音视频或个人身份信息',
+        summary: {
+          totalEvents: eventLogs.length,
+          pecsCount: eventLogs.filter(x => x.category === 'pecs_trigger').length,
+          emotionChipCount: eventLogs.filter(x => x.category === 'emotion_chip').length,
+          matchedCount: eventLogs.filter(x => x.category === 'emotion_chip' && x.matched).length
+        },
+        events: eventLogs
+      };
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `starport09-log-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      recordEvent('log_exported', { totalEvents: eventLogs.length });
+    });
+
+    document.getElementById('clearLogBtn').addEventListener('click', () => {
+      eventLogs.length = 0;
+      document.getElementById('logCountPill').textContent = '本地记录：0 条';
+      document.getElementById('logPreview').textContent = '已清空本地记录';
+    });
+  </script>
+</body>
+</html>
