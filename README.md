@@ -25,7 +25,8 @@ starport09/
 │   ├── 01_world_and_nova_prompts.md     # 诺瓦三视图 / 温室大厅 / 感官减压舱 + 通用负面词
 │   ├── 02_emotion_chips_prompts.md      # 4 款全息情绪芯片（四宫格 + 单枚）
 │   └── 03_pecs_chips_prompts.md         # 4 款 PECS 需求沟通芯片（四宫格 + 单枚）
-└── 03_generated_images/             # 由 AI 绘画提示词生成的图片素材
+├── 03_generated_images/             # 由可灵 AI 按提示词生成的图片素材（PNG 原图）
+│   └── web/                         # 网页优化版 JPEG（首页使用，约 700KB）
 ```
 
 ---
@@ -57,7 +58,7 @@ python 01_code_and_demo/summarize_starport_log.py starport09-log-2026-12-22.json
 
 ## 图片素材
 
-`03_generated_images/` 下的图片由 `02_ai_image_prompts/` 中的提示词生成。提示词统一采用感官友好的视觉语言：
+`03_generated_images/` 下的 11 张图片由**可灵 AI（Kling Image 4.0）**按 `02_ai_image_prompts/` 中的提示词生成，包含：诺瓦三视图、温室大厅、感官减压舱、4 款情绪芯片、4 款 PECS 芯片。`web/` 子目录为网页优化版（JPEG），供首页展示用；根目录保留 PNG 原图。提示词统一采用感官友好的视觉语言：
 
 - 主色：深空夜蓝 `#161B2E`、星云紫 `#2B2A4C`
 - 强调色：薄荷青 `#64DFDF`、暖金 `#FFD166`、冰蓝 `#72A8D8`、珊瑚橘 `#E5987C`
