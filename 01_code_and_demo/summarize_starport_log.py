@@ -11,6 +11,17 @@ def summarize_log(json_path: str) -> dict:
     elapsed_list = [e.get("elapsedSec", 0) for e in events if isinstance(e.get("elapsedSec"), (int, float))]
     duration_sec = max(elapsed_list) if elapsed_list else 0
 
+    # 心流版新增事件：construct / voice_command / scene_change / gesture_move / stimulus_gate
+    construct_events = [e for e in events if e.get("category") == "construct"]
+    construct_by_tool = Counter(e.get("tool", "unknown") for e in construct_events)
+    construct_by_method = Counter(e.get("inputMethod", e.get("method", "unknown")) for e in construct_events)
+    voice_events = [e for e in events if e.get("category") == "voice_command"]
+    voice_handled = sum(1 for e in voice_events if e.get("handled") is True)
+    scene_events = [e for e in events if e.get("category") == "scene_change"]
+    scene_by_name = Counter(e.get("scene", "unknown") for e in scene_events)
+    gesture_events = [e for e in events if e.get("category") == "gesture_move"]
+    gate_events = [e for e in events if e.get("category") == "stimulus_gate"]
+
     chip_events = [e for e in events if e.get("category") == "emotion_chip"]
     chip_by_mood = Counter(e.get("selectedMood", "unknown") for e in chip_events)
     chip_by_input = Counter(e.get("inputMethod", "unknown") for e in chip_events)
@@ -61,6 +72,18 @@ def summarize_log(json_path: str) -> dict:
             "sliderTimeline": slider_changes,
             "settingsPanelOpens": settings_opens,
         },
+        "flowMode": {
+            "isFlowSession": bool(construct_events),
+            "elementsBuilt": len(construct_events),
+            "byTool": dict(construct_by_tool),
+            "byInputMethod": dict(construct_by_method),
+            "voiceCommands": len(voice_events),
+            "voiceHandled": voice_handled,
+            "sceneChanges": len(scene_events),
+            "byScene": dict(scene_by_name),
+            "gestureMoves": len(gesture_events),
+            "gateActions": len(gate_events),
+        },
     }
 
 
@@ -90,6 +113,57 @@ def build_markdown_report(summary: dict) -> str:
         f"| {c['elapsedSec']}s | {slider_labels.get(c['control'], c['control'])} | `{c['value']}` |"
         for c in summary["sensoryAdjustments"]["sliderTimeline"]
     ] or ["| - | 本次未调整调音台滑块 | - |"]
+
+    fm = summary["flowMode"]
+    if fm["isFlowSession"]:
+        tool_labels = {"light": "光", "sound": "声", "motion": "动", "life": "生"}
+        tool_str = "、".join(f"{tool_labels.get(k, k)} {v} 件" for k, v in fm["byTool"].items()) or "无"
+        method_str = "、".join(f"{k} {v} 次" for k, v in fm["byInputMethod"].items()) or "无"
+        scene_labels = {"harbor": "自由星港", "workshop": "想象工坊", "garden": "共鸣花园", "review": "心流回顾"}
+        scene_str = "、".join(f"{scene_labels.get(k, k)} {v} 次" for k, v in fm["byScene"].items()) or "无"
+        return f"""# 《云端星港 09 号》心流版试用观察复盘报告
+
+> **匿名会话 ID：** `{summary['sessionId']}`  
+> **开始时间：** `{summary['startedAt']}` ｜ **导出时间：** `{summary['exportedAt']}`  
+> **会话时长：** **{mins} 分 {secs} 秒**（共 {summary['totalEvents']} 条本地事件）
+
+---
+
+## 一、 想象构建概览
+
+| 指标 | 统计值 |
+| :--- | :--- |
+| 建造元素总数 | {fm['elementsBuilt']} 件 |
+| 元素类型分布 | {tool_str} |
+| 输入方式分布 | {method_str} |
+| 手势拖拽次数 | {fm['gestureMoves']} 次 |
+| 语音命令 / 成功执行 | {fm['voiceCommands']} 次 / {fm['voiceHandled']} 次 |
+| 场景切换分布 | {scene_str} |
+
+> 说明：心流版不以"情绪识别正确率"为指标。构建行为、停留时长与多模态选择，是照护者观察情绪与投入度的窗口，需结合人工观察解读。
+
+---
+
+## 二、 刺激闸门与安全事件
+
+*   **一键静默 / 闸门操作次数：** {fm['gateActions']} 次
+*   **隐藏设置面板打开次数：** {summary['sensoryAdjustments']['settingsPanelOpens']} 次
+*   **PECS 需求按钮触发次数：** {summary['pecsTriggers']['total']} 次
+
+| 需求芯片 | 触发次数 | 触发情境（观察员填写） |
+| :--- | :--- | :--- |
+{chr(10).join(pecs_rows)}
+
+---
+
+## 三、 人工观察与心流复盘（由家长 / 特教老师填写）
+
+*   **感官耐受度评分（0=无，1=偶发，2=多次，3=触发中止）：**
+    *   视觉耐受：`[ ]` 0 / 1 / 2 / 3 ｜ 听觉耐受：`[ ]` 0 / 1 / 2 / 3 ｜ 动作节奏：`[ ]` 0 / 1 / 2 / 3 ｜ 撤退信号：`[ ]` 0 / 1 / 2 / 3
+*   **孩子自发停留最久的元素类型：** `________________________________________`
+*   **进入心流的迹象（专注、放松、主动命名）：** `________________________________________`
+*   **下一步参数调整：** `________________________________________`
+"""
 
     return f"""# 《云端星港 09 号》MVP 试用观察复盘报告
 
