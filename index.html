@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>云端星港 09 号 · Starport 09</title>
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
   <style>
     :root {
       --night: #161B2E;
@@ -83,8 +84,9 @@
     <header>
       <span class="badge">SENSORY-FRIENDLY · AI COMPANION</span>
       <h1>云端星港 09 号<span class="en">STARPORT 09</span></h1>
-      <p class="lead">和圆润的猫头鹰伙伴「诺瓦」一起，在柔和的光雨里认识情绪、表达需求。为零惩罚、低刺激、非语言表达而设计。</p>
-      <a class="cta" href="01_code_and_demo/starport09-mvp.html">进入互动原型 →</a>
+      <p class="lead">和圆润的猫头鹰伙伴「诺瓦」一起，在可想象的赛博空间里自由建造、进入心流。不要求孩子表达情绪——因为表达是心流的副产品，不是入口。为零惩罚、低刺激、非语言表达而设计。</p>
+      <a class="cta" href="01_code_and_demo/starport09-flow-demo.html">进入心流版原型 →</a>
+      <p class="sub" style="margin-top:16px;"><a href="01_code_and_demo/starport09-mvp.html" style="color:var(--muted);">查看初版 MVP（情绪芯片互动）→</a></p>
     </header>
 
     <section>
@@ -129,19 +131,38 @@
     </section>
 
     <section>
-      <h2>原型功能</h2>
+      <h2>两版原型</h2>
+      <p class="sub">同一颗星港，两种交互逻辑。心流版是新一代方向，MVP 保留作为对照。</p>
       <div class="grid">
-        <div class="card"><h3>光雨调音台</h3><p>调节光雨密度与呼吸节奏，中央光球引导慢慢吸气与呼气。</p></div>
-        <div class="card"><h3>诺瓦情绪交互</h3><p>点击或拖拽情绪芯片给诺瓦；选错柔和回弹，零惩罚。</p></div>
-        <div class="card"><h3>PECS 快捷栏</h3><p>用图标表达需求：需要安静 / 暂停 / 帮帮我 / 再玩一次。</p></div>
-        <div class="card"><h3>家长隐藏面板</h3><p>长按右上角 ✦ 3 秒，调节亮度音量、导出或清空本地日志。</p></div>
+        <div class="card" style="border-color:var(--mint);">
+          <h3>心流版 · 赛博空间想象构建</h3>
+          <p>四场景自由探索，用光 / 声 / 动 / 生四类元素建造世界；点击、拖拽、语音、姿态多模态输入。诺瓦不判断情绪，只映照你造的世界。情绪在构建行为中自然外显。</p>
+          <p style="margin-top:10px;"><a href="01_code_and_demo/starport09-flow-demo.html" style="color:var(--mint);text-decoration:none;">进入心流版 →</a></p>
+        </div>
+        <div class="card">
+          <h3>初版 MVP · 情绪芯片互动</h3>
+          <p>光雨调音台 + 呼吸光球，点击或拖拽四枚情绪芯片给诺瓦，PECS 快捷栏表达需求。适合作为交互演进的起点参照。</p>
+          <p style="margin-top:10px;"><a href="01_code_and_demo/starport09-mvp.html" style="color:var(--gold);text-decoration:none;">进入初版 MVP →</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>心流版核心交互</h2>
+      <div class="grid">
+        <div class="card"><h3>四个可构建场景</h3><p>自由星港 / 想象工坊 / 共鸣花园 / 心流回顾，从自由探索到看见自己的轨迹。</p></div>
+        <div class="card"><h3>想象工具箱</h3><p>光、声、动、生四类元素自由组合。孩子不是在答题，而是在建造自己的世界。</p></div>
+        <div class="card"><h3>多模态输入</h3><p>点击、拖拽、语音、姿态四种等价方式，口肌或精细动作困难的孩子也能参与。</p></div>
+        <div class="card"><h3>诺瓦共鸣</h3><p>诺瓦的眼睛颜色、光晕与说话随世界构成改变——它是一面镜子，不是评判者。</p></div>
+        <div class="card"><h3>心流指标</h3><p>专注时长、探索次数、环境稳定度——给照护者的观察窗口，不给孩子打分排名。</p></div>
+        <div class="card"><h3>刺激闸门</h3><p>一键静默、长按 3 秒家长设置、亮度音量限幅。安全底线始终在照护者手里。</p></div>
       </div>
     </section>
 
     <section>
       <h2>日志分析</h2>
-      <p class="sub">导出的脱敏 JSON 日志可用零依赖脚本一键生成观察复盘报告。</p>
-      <pre>python 01_code_and_demo/summarize_starport_log.py starport09-log-2026-12-22.json</pre>
+      <p class="sub">导出的脱敏 JSON 日志可用零依赖脚本一键生成观察复盘报告。脚本自动识别版本：心流版输出构建与心流复盘，初版 MVP 输出情绪芯片复盘。</p>
+      <pre>python 01_code_and_demo/summarize_starport_log.py starport09-flow-2026-12-22.json</pre>
     </section>
 
     <section>
