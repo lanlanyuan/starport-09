@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>云端星港 09 号 · 心流交互原型（赛博空间想象构建）</title>
+  <style>
+    :root {
+      --bg-night: #12172B;
+      --bg-nebula: #232946;
+      --accent-mint: #64DFDF;
+      --accent-gold: #FFD166;
+      --accent-blue: #72A8D8;
+      --accent-coral: #E5987C;
+      --accent-green: #8FD694;
+      --accent-pink: #F2A6B3;
+      --text-main: #E8ECF8;
+      --text-muted: #9AA6C8;
+      --brightness: 1;
+      --motion-scale: 1;
+      --nova-glow: rgba(100, 223, 223, 0.3);
+      --eye: #64DFDF;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-drag: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 10%, #1d2340 0%, var(--bg-night) 70%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      filter: brightness(var(--brightness));
+      transition: filter 0.4s ease;
+    }
+
+    canvas#world {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      cursor: crosshair;
+    }
+
+    header {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 20px;
+      background: rgba(18, 23, 43, 0.62);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(100, 223, 223, 0.16);
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: 0.4px; flex-wrap: wrap; }
+    .brand small { font-size: 12px; color: var(--accent-mint); font-weight: 400; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      padding: 6px 13px;
+      font-size: 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(154, 166, 200, 0.35);
+      background: rgba(35, 41, 70, 0.6);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab:hover { border-color: var(--accent-mint); color: var(--text-main); }
+    .tab.active {
+      border-color: var(--accent-mint);
+      background: rgba(100, 223, 223, 0.16);
+      color: var(--accent-mint);
+      box-shadow: 0 0 14px rgba(100, 223, 223, 0.2);
+    }
+    .head-actions { display: flex; align-items: center; gap: 10px; }
+    .flow-pill {
+      font-size: 12px;
+      color: var(--accent-gold);
+      background: rgba(255, 209, 102, 0.12);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .silence-btn {
+      padding: 6px 13px;
+      font-size: 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(229, 152, 124, 0.5);
+      background: rgba(229, 152, 124, 0.12);
+      color: var(--accent-coral);
+      cursor: pointer;
+    }
+    .silence-btn:hover { background: rgba(229, 152, 124, 0.22); }
+    .star-trigger {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      background: rgba(35, 41, 70, 0.7);
+      color: var(--accent-gold);
+      font-size: 17px;
+      cursor: pointer;
+      display: grid; place-items: center;
+      transition: transform 0.2s ease;
+    }
+    .star-trigger.holding { transform: scale(1.15); box-shadow: 0 0 18px rgba(255, 209, 102, 0.5); }
+
+    main {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 228px 1fr 236px;
+      gap: 14px;
+      padding: 14px 18px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: rgba(35, 41, 70, 0.5);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(100, 223, 223, 0.18);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: auto;
+    }
+    .panel h3 { margin: 0; font-size: 13px; color: var(--accent-mint); font-weight: 600; }
+    .panel .sub { font-size: 11px; color: var(--text-muted); line-height: 1.5; margin: -6px 0 0; }
+
+    .tool {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 13px;
+      border: 1.5px solid var(--tool-color);
+      background: rgba(18, 23, 43, 0.6);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tool:hover { transform: translateY(-1px); }
+    .tool.active { background: rgba(18, 23, 43, 0.95); box-shadow: 0 0 18px var(--tool-color); }
+    .tool .glyph {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: grid; place-items: center;
+      color: var(--tool-color);
+      border: 1px solid var(--tool-color);
+      font-size: 16px;
+      flex: none;
+    }
+    .tool .info b { display: block; font-size: 13px; }
+    .tool .info span { font-size: 11px; color: var(--text-muted); }
+
+    .stage {
+      position: relative;
+      border-radius: 18px;
+      border: 1px solid rgba(100, 223, 223, 0.16);
+      background: rgba(12, 16, 32, 0.28);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 360px;
+    }
+    .stage-hint {
+      position: absolute;
+      top: 12px; left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(18, 23, 43, 0.7);
+      padding: 6px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    .nova-wrap {
+      position: relative;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .nova {
+      width: 132px; height: 132px;
+      border-radius: 46% 46% 42% 42%;
+      background: linear-gradient(160deg, #3a436f, #222845);
+      border: 2px solid var(--accent-mint);
+      box-shadow: 0 14px 40px rgba(0,0,0,0.4), 0 0 30px var(--nova-glow);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px;
+      transition: all 0.5s ease;
+      animation: float calc(6s / var(--motion-scale)) ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .eyes { display: flex; gap: 22px; }
+    .eye {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--eye);
+      box-shadow: 0 0 14px var(--eye);
+      transition: all 0.5s ease;
+    }
+    .nova .mood { font-size: 11px; color: var(--text-muted); }
+    .speech {
+      max-width: 90%;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(35, 41, 70, 0.8);
+      border: 1px solid rgba(100, 223, 223, 0.2);
+    }
+
+    .mic-btn {
+      position: absolute;
+      bottom: 14px; right: 14px;
+      padding: 8px 12px;
+      font-size: 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(242, 166, 179, 0.5);
+      background: rgba(242, 166, 179, 0.14);
+      color: var(--accent-pink);
+      cursor: pointer;
+      z-index: 3;
+    }
+    .mic-btn.listening { background: rgba(242, 166, 179, 0.3); animation: pulse 1.2s infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 18px var(--accent-pink); } }
+
+    .metric {
+      background: rgba(18, 23, 43, 0.55);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .metric label { font-size: 11px; color: var(--text-muted); }
+    .metric b { display: block; font-size: 22px; font-weight: 600; margin-top: 2px; }
+    .metric b small { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+
+    .bar-wrap { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 6px; }
+    .bar { height: 100%; width: 0; border-radius: 999px; background: var(--accent-mint); transition: width 0.5s ease; }
+
+    .dist-row { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+    .dist-row span:first-child { width: 16px; }
+    .dist-row .track { flex: 1; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .dist-row .fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+    .dist-row em { width: 18px; text-align: right; font-style: normal; color: var(--text-muted); }
+
+    footer {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 18px 16px;
+      background: rgba(18, 23, 43, 0.66);
+      backdrop-filter: blur(12px);
+      flex-wrap: wrap;
+    }
+    .pecs-btn {
+      padding: 9px 16px; border-radius: 12px;
+      border: 1px solid rgba(100, 223, 223, 0.3);
+      background: rgba(35, 41, 70, 0.8);
+      color: var(--text-main); font-size: 12px; cursor: pointer;
+    }
+    .pecs-btn:hover { border-color: var(--accent-mint); }
+
+    .modal {
+      position: fixed; inset: 0;
+      background: rgba(8, 11, 22, 0.75);
+      display: none; place-items: center; z-index: 20;
+    }
+    .modal.open { display: grid; }
+    .card {
+      width: 380px; max-width: 92vw;
+      background: #1c2240;
+      border: 1px solid rgba(100, 223, 223, 0.35);
+      border-radius: 18px; padding: 20px;
+    }
+    .card h4 { margin: 0 0 14px; color: var(--accent-gold); font-size: 14px; }
+    .control { margin-bottom: 14px; }
+    .control label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent-mint); cursor: pointer; }
+    .log-preview {
+      background: rgba(12, 16, 32, 0.9);
+      border: 1px solid rgba(100, 223, 223, 0.2);
+      border-radius: 10px; padding: 10px;
+      font-size: 11px; color: var(--text-muted);
+      max-height: 120px; overflow: auto;
+      font-family: ui-monospace, Menlo, monospace;
+      margin-bottom: 12px; white-space: pre-wrap; user-select: text;
+    }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .btn-se {
+      padding: 9px; border-radius: 10px;
+      border: 1px solid rgba(100, 223, 223, 0.4);
+      background: rgba(35, 41, 70, 0.9);
+      color: var(--text-main); font-size: 12px; cursor: pointer;
+    }
+    .btn-close {
+      width: 100%; padding: 10px; border-radius: 10px;
+      border: none; background: var(--accent-mint); color: #111627;
+      font-weight: 600; cursor: pointer;
+    }
+
+    .review-empty { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+    .review-list { display: flex; flex-direction: column; gap: 8px; }
+
+    @media (max-width: 980px) {
+      body { overflow: auto; }
+      main { grid-template-columns: 1fr; }
+      .stage { min-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="world"></canvas>
+
+  <header>
+    <div class="brand">
+      <span>云端星港 09 号 · Starport 09</span>
+      <small>心流版 · 赛博空间想象构建</small>
+    </div>
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-scene="harbor">自由星港</div>
+      <div class="tab" data-scene="workshop">想象工坊</div>
+      <div class="tab" data-scene="garden">共鸣花园</div>
+      <div class="tab" data-scene="review">心流回顾</div>
+    </div>
+    <div class="head-actions">
+      <span class="flow-pill" id="flowPill">专注 0 分 · 探索 0 次</span>
+      <button class="silence-btn" id="silenceBtn">一键静默</button>
+      <button class="star-trigger" id="starBtn" title="长按 3 秒打开家长设置与日志导出">✦</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="toolPanel">
+      <div>
+        <h3>想象工具箱</h3>
+        <p class="sub">选一样，点画布，把世界造出来。没有对错。</p>
+      </div>
+      <div class="tool active" data-tool="light" style="--tool-color:#FFD166;">
+        <div class="glyph">✦</div>
+        <div class="info"><b>光</b><span>星芒 · 光点 · 星轨</span></div>
+      </div>
+      <div class="tool" data-tool="sound" style="--tool-color:#72A8D8;">
+        <div class="glyph">◎</div>
+        <div class="info"><b>声</b><span>波纹 · 音阶 · 回响</span></div>
+      </div>
+      <div class="tool" data-tool="motion" style="--tool-color:#E5987C;">
+        <div class="glyph">〰</div>
+        <div class="info"><b>动</b><span>摇曳 · 轨迹 · 呼吸</span></div>
+      </div>
+      <div class="tool" data-tool="life" style="--tool-color:#8FD694;">
+        <div class="glyph">❧</div>
+        <div class="info"><b>生</b><span>生长 · 发光生命</span></div>
+      </div>
+      <p class="sub" style="margin-top:auto;">输入方式：注视点击 · 手势拖拽 · 姿态感应 · 语音命名（右下麦克风）</p>
+    </section>
+
+    <section class="stage" id="stage">
+      <div class="stage-hint" id="stageHint">点击画布放置「光」· 拖动元素可移动</div>
+      <div class="nova-wrap">
+        <div class="nova" id="nova">
+          <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+          <div class="mood" id="novaMood">诺瓦 · 平静</div>
+        </div>
+        <div class="speech" id="speech">我在这里。你可以随意改变这个世界，我会跟着你。</div>
+      </div>
+      <button class="mic-btn" id="micBtn" title="用浏览器自带语音听写，说：光/声/动/生/安静/清空">🎤 语音命名</button>
+    </section>
+
+    <section class="panel" id="statusPanel">
+      <div>
+        <h3>诺瓦 · 共鸣状态</h3>
+        <p class="sub">诺瓦不判断情绪，只映照你造的世界。</p>
+      </div>
+      <div class="metric">
+        <label>专注时长</label>
+        <b id="focusMetric">0<small> 分</small></b>
+      </div>
+      <div class="metric">
+        <label>自主探索次数</label>
+        <b id="exploreMetric">0<small> 次</small></b>
+      </div>
+      <div class="metric">
+        <label>环境稳定度</label>
+        <b id="stabilityMetric">100<small>%</small></b>
+        <div class="bar-wrap"><div class="bar" id="stabilityBar" style="width:100%"></div></div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:8px;">世界构成</h3>
+        <div class="review-list" id="worldDist">
+          <div class="dist-row"><span>光</span><div class="track"><div class="fill" style="width:0;background:#FFD166"></div></div><em>0</em></div>
+          <div class="dist-row"><span>声</span><div class="track"><div class="fill" style="width:0;background:#72A8D8"></div></div><em>0</em></div>
+          <div class="dist-row"><span>动</span><div class="track"><div class="fill" style="width:0;background:#E5987C"></div></div><em>0</em></div>
+          <div class="dist-row"><span>生</span><div class="track"><div class="fill" style="width:0;background:#8FD694"></div></div><em>0</em></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="pecs-btn" onclick="triggerPECS('quiet')">🔇 需要安静</button>
+    <button class="pecs-btn" onclick="triggerPECS('pause')">⏸ 暂停一下</button>
+    <button class="pecs-btn" onclick="triggerPECS('help')">🤝 帮帮我</button>
+    <button class="pecs-btn" onclick="triggerPECS('reset')">↻ 再玩一次</button>
+  </footer>
+
+  <div class="modal" id="modal">
+    <div class="card">
+      <h4>家长隐藏设置与本地日志</h4>
+      <div class="control">
+        <label><span>屏幕亮度</span><span id="brightVal">100%</span></label>
+        <input type="range" id="brightSlider" min="40" max="100" value="100" />
+      </div>
+      <div class="control">
+        <label><span>提示音量</span><span id="volVal">40%</span></label>
+        <input type="range" id="volSlider" min="0" max="100" value="40" />
+      </div>
+      <div class="log-preview" id="logPreview">暂无本地记录</div>
+      <div class="modal-actions">
+        <button class="btn-se" id="exportBtn">导出 JSON 日志</button>
+        <button class="btn-se" id="clearBtn">清空本地记录</button>
+      </div>
+      <button class="btn-close" id="closeModal">完成并返回</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('world');
+    const ctx = canvas.getContext('2d');
+    const stage = document.getElementById('stage');
+    const nova = document.getElementById('nova');
+    const speechEl = document.getElementById('speech');
+    const stageHint = document.getElementById('stageHint');
+
+    const toolMeta = {
+      light:  { color: '#FFD166', glow: 'rgba(255,209,102,0.4)',  mood: '明亮', word: '星光亮起来了' },
+      sound:  { color: '#72A8D8', glow: 'rgba(114,168,216,0.4)',  mood: '专注', word: '有轻轻的回响' },
+      motion: { color: '#E5987C', glow: 'rgba(229,152,124,0.4)',  mood: '舒展', word: '世界慢慢摇动' },
+      life:   { color: '#8FD694', glow: 'rgba(143,214,148,0.4)',  mood: '生机', word: '有东西在生长' }
+    };
+    const sceneHints = {
+      harbor:   '点击画布放置「光」· 拖动元素可移动 · 没有目标，随便逛',
+      workshop: '想象工坊：四样工具都开着，试着组合出自己的空间',
+      garden:   '共鸣花园：放一些「生」，看看它随时间慢慢长大',
+      review:   '心流回顾：这一程你造了什么，看右栏的构成与专注'
+    };
+
+    let W = 0, H = 0;
+    let world = [];
+    let currentTool = 'light';
+    let currentScene = 'harbor';
+    let isPaused = false;
+    let volume = 0.4;
+    let dragTarget = null;
+    let stars = [];
+    let focusStart = Date.now();
+    let exploreCount = 0;
+    let lastActionAt = Date.now();
+    let stability = 100;
+
+    const sessionId = 'flow-' + Math.random().toString(36).slice(2, 6);
+    const startedAt = new Date().toISOString();
+    const eventLogs = [];
+
+    function recordEvent(category, payload = {}) {
+      eventLogs.push({
+        timestamp: new Date().toISOString(),
+        elapsedSec: Math.round((Date.now() - Date.parse(startedAt)) / 1000),
+        category,
+        ...payload
+      });
+      document.getElementById('logPreview').textContent = JSON.stringify(eventLogs.slice(-6), null, 2);
+      updateFlow();
+    }
+
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W; canvas.height = H;
+      stars = Array.from({ length: 90 }, () => ({
+        x: Math.random() * W, y: Math.random() * H,
+        r: Math.random() * 1.4 + 0.3, a: Math.random() * 0.5 + 0.2
+      }));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function updateFlow() {
+      const mins = Math.floor((Date.now() - focusStart) / 60000);
+      document.getElementById('flowPill').textContent = `专注 ${mins} 分 · 探索 ${exploreCount} 次`;
+      document.getElementById('focusMetric').innerHTML = `${mins}<small> 分</small>`;
+      document.getElementById('exploreMetric').innerHTML = `${exploreCount}<small> 次</small>`;
+      document.getElementById('stabilityMetric').innerHTML = `${Math.round(stability)}<small>%</small>`;
+      document.getElementById('stabilityBar').style.width = Math.round(stability) + '%';
+      updateDist();
+      reflectNova();
+    }
+
+    function updateDist() {
+      const counts = { light:0, sound:0, motion:0, life:0 };
+      world.forEach(e => counts[e.type]++);
+      const max = Math.max(1, ...Object.values(counts));
+      const rows = document.querySelectorAll('#worldDist .dist-row');
+      const keys = ['light','sound','motion','life'];
+      rows.forEach((row, i) => {
+        const k = keys[i];
+        row.querySelector('.fill').style.width = (counts[k] / max * 100) + '%';
+        row.querySelector('em').textContent = counts[k];
+      });
+    }
+
+    function reflectNova() {
+      const counts = { light:0, sound:0, motion:0, life:0 };
+      world.forEach(e => counts[e.type]++);
+      let dominant = null, best = 0;
+      for (const k in counts) { if (counts[k] > best) { best = counts[k]; dominant = k; } }
+      if (!dominant) {
+        nova.style.setProperty('--eye', '#64DFDF');
+        nova.style.setProperty('--nova-glow', 'rgba(100,223,223,0.3)');
+        document.getElementById('novaMood').textContent = '诺瓦 · 平静';
+        speechEl.textContent = '我在这里。你可以随意改变这个世界，我会跟着你。';
+        return;
+      }
+      const m = toolMeta[dominant];
+      nova.style.setProperty('--eye', m.color);
+      nova.style.setProperty('--nova-glow', m.glow);
+      document.getElementById('novaMood').textContent = '诺瓦 · ' + m.mood;
+      if (best >= 5) {
+        speechEl.textContent = '你看，你造了好多「' + ({light:'光',sound:'声',motion:'动',life:'生命'}[dominant]) + '」。' + m.word + '——这是你的世界。';
+      } else {
+        speechEl.textContent = m.word + '。我跟着你，不着急。';
+      }
+    }
+
+    function playChime(freq = 523.25) {
+      if (volume <= 0.01) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ac = new AudioCtx();
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine'; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.001, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(volume * 0.12, ac.currentTime + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.6);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(); osc.stop(ac.currentTime + 0.65);
+    }
+
+    function addElement(x, y, type, method = 'gaze_click') {
+      world.push({
+        id: Math.random().toString(36).slice(2, 7),
+        type, x, y, born: Date.now(),
+        size: 14 + Math.random() * 10,
+        phase: Math.random() * Math.PI * 2
+      });
+      exploreCount++;
+      lastActionAt = Date.now();
+      stability = Math.max(45, stability - 3);
+      recordEvent('construct', { tool: type, method, x: Math.round(x), y: Math.round(y), totalElements: world.length });
+      playChime({ light:659.25, sound:523.25, motion:587.33, life:698.46 }[type]);
+      updateFlow();
+    }
+
+    function nearestElement(x, y) {
+      let found = null, min = 34;
+      for (const e of world) {
+        const d = Math.hypot(e.x - x, e.y - y);
+        if (d < min) { min = d; found = e; }
+      }
+      return found;
+    }
+
+    function isInteractiveTarget(el) {
+      return el.closest('.panel, .tool, .tab, .mic-btn, button, header, footer, .modal, .nova-wrap');
+    }
+    window.addEventListener('pointerdown', e => {
+      if (currentScene === 'review') return;
+      if (isInteractiveTarget(e.target)) return;
+      const hit = nearestElement(e.clientX, e.clientY);
+      if (hit) {
+        dragTarget = hit;
+        return;
+      }
+      addElement(e.clientX, e.clientY, currentTool, 'gaze_click');
+    });
+    window.addEventListener('pointermove', e => {
+      if (dragTarget) {
+        dragTarget.x = e.clientX; dragTarget.y = e.clientY;
+      }
+    });
+    window.addEventListener('pointerup', () => {
+      if (dragTarget) {
+        recordEvent('gesture_move', { tool: dragTarget.type, elementId: dragTarget.id, method: 'drag' });
+        dragTarget = null;
+      }
+    });
+
+    document.getElementById('tabs').addEventListener('click', e => {
+      const tab = e.target.closest('.tab');
+      if (!tab) return;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentScene = tab.dataset.scene;
+      stageHint.textContent = sceneHints[currentScene];
+      recordEvent('scene_change', { scene: currentScene });
+      playChime(440);
+      if (currentScene === 'review') {
+        speechEl.textContent = '这是你造的世界。右边是你的专注和构成——不需要打分，看看就好。';
+      }
+    });
+
+    document.getElementById('toolPanel').addEventListener('click', e => {
+      const tool = e.target.closest('.tool');
+      if (!tool) return;
+      document.querySelectorAll('.tool').forEach(t => t.classList.remove('active'));
+      tool.classList.add('active');
+      currentTool = tool.dataset.tool;
+      stageHint.textContent = `已选「${({light:'光',sound:'声',motion:'动',life:'生'}[currentTool])}」· 点画布放置`;
+      recordEvent('tool_select', { tool: currentTool, method: 'gaze_click' });
+    });
+
+    function triggerPECS(type) {
+      playChime(523.25);
+      if (type === 'quiet') {
+        world = [];
+        document.documentElement.style.setProperty('--motion-scale', '1.4');
+        speechEl.textContent = '好的，世界安静下来了。我们停一停。';
+      } else if (type === 'pause') {
+        isPaused = !isPaused;
+        speechEl.textContent = isPaused ? '一切都慢下来了，光也停一停。我们等一等。' : '继续啦，慢慢来。';
+      } else if (type === 'help') {
+        speechEl.textContent = '我在这儿。点左边的工具，再点画布，我就跟着你变。';
+      } else if (type === 'reset') {
+        world = []; exploreCount = 0; focusStart = Date.now(); stability = 100;
+        document.documentElement.style.setProperty('--motion-scale', '1');
+        speechEl.textContent = '星轨重置，可以重新造一个世界。';
+      }
+      recordEvent('pecs_trigger', { type, worldSize: world.length });
+      updateFlow();
+    }
+
+    document.getElementById('silenceBtn').addEventListener('click', () => {
+      world = [];
+      document.documentElement.style.setProperty('--brightness', '0.6');
+      document.getElementById('brightSlider').value = 60;
+      document.getElementById('brightVal').textContent = '60%';
+      speechEl.textContent = '已一键静默：世界清空、亮度降低。刺激闸门始终在你手里。';
+      recordEvent('stimulus_gate', { action: 'silence_all' });
+      updateFlow();
+    });
+
+    const micBtn = document.getElementById('micBtn');
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      const rec = new SpeechRec();
+      rec.lang = 'zh-CN'; rec.interimResults = false; rec.maxAlternatives = 1;
+      micBtn.addEventListener('click', () => { rec.start(); micBtn.classList.add('listening'); micBtn.textContent = '听写中…'; });
+      rec.onresult = ev => {
+        const text = ev.results[0][0].transcript;
+        let handled = false;
+        if (text.includes('光')) { pickTool('light'); handled = true; }
+        if (text.includes('声')) { pickTool('sound'); handled = true; }
+        if (text.includes('动')) { pickTool('motion'); handled = true; }
+        if (text.includes('生')) { pickTool('life'); handled = true; }
+        if (text.includes('安静') || text.includes('清空')) {
+          world = []; handled = true;
+          speechEl.textContent = '听到你说「' + text + '」，世界安静下来了。';
+        }
+        if (text.includes('更多') || text.includes('再来')) {
+          addElement(W/2 + (Math.random()-0.5)*200, H/2 + (Math.random()-0.5)*120, currentTool, 'voice');
+          handled = true;
+        }
+        recordEvent('voice_command', { transcript: text, handled });
+        if (handled) playChime(659.25);
+        updateFlow();
+      };
+      rec.onend = () => { micBtn.classList.remove('listening'); micBtn.textContent = '🎤 语音命名'; };
+      rec.onerror = () => { micBtn.classList.remove('listening'); micBtn.textContent = '🎤 语音不可用'; };
+    } else {
+      micBtn.addEventListener('click', () => {
+        speechEl.textContent = '当前浏览器不支持语音听写，可用点击与拖拽继续。建议用 Chrome 或 Edge 打开。';
+        recordEvent('voice_command', { error: 'unsupported_browser' });
+      });
+    }
+    function pickTool(tool) {
+      document.querySelectorAll('.tool').forEach(t => t.classList.toggle('active', t.dataset.tool === tool));
+      currentTool = tool;
+      stageHint.textContent = `语音选了「${({light:'光',sound:'声',motion:'动',life:'生'}[tool])}」· 点画布放置`;
+    }
+
+    let holdTimer = null;
+    const starBtn = document.getElementById('starBtn');
+    const modal = document.getElementById('modal');
+    function startHold() {
+      starBtn.classList.add('holding');
+      holdTimer = setTimeout(() => {
+        modal.classList.add('open'); starBtn.classList.remove('holding');
+        recordEvent('settings_panel_opened');
+      }, 3000);
+    }
+    function cancelHold() { clearTimeout(holdTimer); starBtn.classList.remove('holding'); }
+    starBtn.addEventListener('mousedown', startHold);
+    starBtn.addEventListener('touchstart', startHold);
+    ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev => starBtn.addEventListener(ev, cancelHold));
+
+    document.getElementById('brightSlider').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      document.documentElement.style.setProperty('--brightness', v/100);
+      document.getElementById('brightVal').textContent = v + '%';
+    });
+    document.getElementById('volSlider').addEventListener('input', e => {
+      volume = Number(e.target.value)/100;
+      document.getElementById('volVal').textContent = e.target.value + '%';
+    });
+    document.getElementById('closeModal').addEventListener('click', () => modal.classList.remove('open'));
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const report = {
+        project: 'Starport 09 · 心流版交互原型',
+        sessionId, startedAt,
+        exportedAt: new Date().toISOString(),
+        privacyNote: '本地会话脱敏日志，不含音视频或个人身份信息',
+        summary: {
+          totalEvents: eventLogs.length,
+          elementsBuilt: eventLogs.filter(x => x.category === 'construct').length,
+          voiceCommands: eventLogs.filter(x => x.category === 'voice_command').length,
+          sceneChanges: eventLogs.filter(x => x.category === 'scene_change').length,
+          gateActions: eventLogs.filter(x => x.category === 'stimulus_gate').length
+        },
+        events: eventLogs
+      };
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `starport09-flow-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      recordEvent('log_exported', { totalEvents: eventLogs.length });
+    });
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      eventLogs.length = 0;
+      document.getElementById('logPreview').textContent = '已清空本地记录';
+    });
+
+    function draw(now) {
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.save();
+      for (const s of stars) {
+        ctx.globalAlpha = s.a;
+        ctx.fillStyle = '#cdd6ff';
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.restore();
+
+      const cx = W/2, cy = H/2;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(100,223,223,0.10)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 150 + i*70, 46 + i*22, 0, 0, Math.PI*2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const t = now / 1000;
+      for (const e of world) {
+        const m = toolMeta[e.type];
+        const pulse = 1 + Math.sin(t*1.5 + e.phase) * 0.12;
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.shadowColor = m.color;
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = m.color;
+        ctx.fillStyle = m.color;
+        ctx.lineWidth = 2;
+        if (e.type === 'light') {
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath(); ctx.arc(0,0, e.size*pulse*0.5, 0, Math.PI*2); ctx.fill();
+          ctx.globalAlpha = 0.35;
+          for (let k=0;k<4;k++){
+            const a = k*Math.PI/2 + t*0.3;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a)*e.size*0.7, Math.sin(a)*e.size*0.7);
+            ctx.lineTo(Math.cos(a)*e.size*1.5*pulse, Math.sin(a)*e.size*1.5*pulse);
+            ctx.stroke();
+          }
+        } else if (e.type === 'sound') {
+          ctx.globalAlpha = 0.7;
+          for (let k=0;k<3;k++){
+            const rr = e.size*0.6 + k*9 + Math.sin(t*1.2 + e.phase + k)*3;
+            ctx.beginPath(); ctx.arc(0,0, rr, 0, Math.PI*2); ctx.stroke();
+          }
+        } else if (e.type === 'motion') {
+          ctx.globalAlpha = 0.75;
+          ctx.beginPath();
+          for (let k=0;k<=20;k++){
+            const px = -e.size + k*(e.size*2/20);
+            const py = Math.sin(k*0.4 + t*1.4 + e.phase) * 6;
+            k===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+          }
+          ctx.stroke();
+        } else if (e.type === 'life') {
+          const grown = Math.min(1, (Date.now() - e.born)/2500);
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(0, e.size);
+          ctx.quadraticCurveTo(Math.sin(t+e.phase)*5, 0, Math.sin(t+e.phase)*8, -e.size*grown);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(Math.sin(t+e.phase)*8, -e.size*grown, 4*grown+1, 0, Math.PI*2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (!isPaused) stability = Math.min(100, stability + 0.05);
+      if (Date.now() - lastActionAt > 4000) stability = Math.min(100, stability + 0.1);
+
+      requestAnimationFrame(draw);
+    }
+
+    recordEvent('session_start', { sessionId, scene: currentScene });
+    updateFlow();
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
