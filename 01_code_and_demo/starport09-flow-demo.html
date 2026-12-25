@@ -334,16 +334,16 @@
   <header>
     <div class="brand">
       <span>云端星港 09 号 · Starport 09</span>
-      <small>心流版 · 赛博空间想象构建</small>
+      <small>静版 · 坐下来，慢慢来</small>
     </div>
     <div class="tabs" id="tabs">
-      <div class="tab active" data-scene="harbor">自由星港</div>
-      <div class="tab" data-scene="workshop">想象工坊</div>
-      <div class="tab" data-scene="garden">共鸣花园</div>
-      <div class="tab" data-scene="review">心流回顾</div>
+      <div class="tab active" data-scene="harbor">静港</div>
+      <div class="tab" data-scene="workshop">共栖花园</div>
+      <div class="tab" data-scene="garden">回忆长廊</div>
+      <div class="tab" data-scene="review">静观回顾</div>
     </div>
     <div class="head-actions">
-      <span class="flow-pill" id="flowPill">专注 0 分 · 探索 0 次</span>
+      <span class="flow-pill" id="flowPill">安静 0 分钟 · 自主微调 0 次</span>
       <button class="silence-btn" id="silenceBtn">一键静默</button>
       <button class="star-trigger" id="starBtn" title="长按 3 秒打开家长设置与日志导出">✦</button>
     </div>
@@ -352,8 +352,8 @@
   <main>
     <section class="panel" id="toolPanel">
       <div>
-        <h3>想象工具箱</h3>
-        <p class="sub">选一样，点画布，把世界造出来。没有对错。</p>
+        <h3>极简微调</h3>
+        <p class="sub">什么都不做也合法。想动一下时，选一样点画布即可，没有对错。</p>
       </div>
       <div class="tool active" data-tool="light" style="--tool-color:#FFD166;">
         <div class="glyph">✦</div>
@@ -371,17 +371,17 @@
         <div class="glyph">❧</div>
         <div class="info"><b>生</b><span>生长 · 发光生命</span></div>
       </div>
-      <p class="sub" style="margin-top:auto;">输入方式：注视点击 · 手势拖拽 · 姿态感应 · 语音命名（右下麦克风）</p>
+      <p class="sub" style="margin-top:auto;">默认不操作 · 想用时可选：注视点击 · 手势拖拽 · 姿态感应 · 语音命名</p>
     </section>
 
     <section class="stage" id="stage">
-      <div class="stage-hint" id="stageHint">点击画布放置「光」· 拖动元素可移动</div>
+      <div class="stage-hint" id="stageHint">什么都不做也可以 · 想动时点一下画布</div>
       <div class="nova-wrap">
         <div class="nova" id="nova">
           <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
           <div class="mood" id="novaMood">诺瓦 · 平静</div>
         </div>
-        <div class="speech" id="speech">我在这里。你可以随意改变这个世界，我会跟着你。</div>
+        <div class="speech" id="speech">我在这里。你不用说话，也不用做什么，安静待着就好。</div>
       </div>
       <button class="mic-btn" id="micBtn" title="用浏览器自带语音听写，说：光/声/动/生/安静/清空">🎤 语音命名</button>
     </section>
@@ -458,10 +458,10 @@
       life:   { color: '#8FD694', glow: 'rgba(143,214,148,0.4)',  mood: '生机', word: '有东西在生长' }
     };
     const sceneHints = {
-      harbor:   '点击画布放置「光」· 拖动元素可移动 · 没有目标，随便逛',
-      workshop: '想象工坊：四样工具都开着，试着组合出自己的空间',
-      garden:   '共鸣花园：放一些「生」，看看它随时间慢慢长大',
-      review:   '心流回顾：这一程你造了什么，看右栏的构成与专注'
+      harbor:   '静港：什么都不做也可以 · 想动时点一下画布，拖动元素可移动',
+      workshop: '共栖花园：可以只看着它慢慢长大，也可以轻轻加一点光',
+      garden:   '回忆长廊：安静回看自己停留过的地方，不设任务',
+      review:   '静观回顾：只记录，不评判；慢、静、久都是好信号'
     };
 
     let W = 0, H = 0;
@@ -505,7 +505,7 @@
 
     function updateFlow() {
       const mins = Math.floor((Date.now() - focusStart) / 60000);
-      document.getElementById('flowPill').textContent = `专注 ${mins} 分 · 探索 ${exploreCount} 次`;
+      document.getElementById('flowPill').textContent = `安静 ${mins} 分钟 · 自主微调 ${exploreCount} 次`;
       document.getElementById('focusMetric').innerHTML = `${mins}<small> 分</small>`;
       document.getElementById('exploreMetric').innerHTML = `${exploreCount}<small> 次</small>`;
       document.getElementById('stabilityMetric').innerHTML = `${Math.round(stability)}<small>%</small>`;
@@ -734,7 +734,7 @@
 
     document.getElementById('exportBtn').addEventListener('click', () => {
       const report = {
-        project: 'Starport 09 · 心流版交互原型',
+        project: 'Starport 09 · 静版交互原型',
         sessionId, startedAt,
         exportedAt: new Date().toISOString(),
         privacyNote: '本地会话脱敏日志，不含音视频或个人身份信息',
